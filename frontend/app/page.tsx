@@ -12,13 +12,22 @@ interface RouteResponse {
 
 export default function Home() {
   const [mood, setMood] = useState("");
+  const [location, setLocation] = useState("");
+  const [distance, setDistance] = useState<string | null>(null);
+  const [duration, setDuration] = useState<string | null>(null);
+  const [purpose, setPurpose] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<RouteResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleGenerateRoute = async () => {
+    if (!location.trim()) {
+      setError("場所を入力してください");
+      return;
+    }
+
     if (!mood.trim()) {
-      setError("気分を入力してください");
+      setError("今の気分を入力してください");
       return;
     }
 
@@ -32,7 +41,13 @@ export default function Home() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ mood }),
+        body: JSON.stringify({
+          mood: mood.trim(),
+          location: location.trim(),
+          distance: distance || undefined,
+          duration: duration || undefined,
+          purpose: purpose || undefined,
+        }),
       });
 
       if (!response.ok) {
@@ -48,6 +63,26 @@ export default function Home() {
     }
   };
 
+  const distanceOptions = [
+    { label: "サクッと", value: "short" },
+    { label: "ほどよく", value: "medium" },
+    { label: "ガッツリ", value: "long" },
+  ];
+
+  const durationOptions = [
+    { label: "30分", value: "30min" },
+    { label: "1時間", value: "1h" },
+    { label: "半日", value: "half_day" },
+  ];
+
+  const purposeOptions = [
+    { label: "リフレッシュ", value: "refresh" },
+    { label: "ストレス解消", value: "meditation" },
+    { label: "ポタリング", value: "exercise" },
+    { label: "自然を感じる", value: "sightseeing" },
+    { label: "フィットネス", value: "fitness" },
+  ];
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-lavender-100 via-rose-100/50 to-peach-100/60 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
       <div className="container mx-auto px-4 py-12 max-w-4xl">
@@ -62,25 +97,120 @@ export default function Home() {
         </header>
 
         {/* Input Area */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg p-8 mb-8 border border-stone-200 dark:border-slate-700">
-          <label
-            htmlFor="mood"
-            className="block text-lg font-medium text-slate-700 dark:text-slate-200 mb-3"
-          >
-            今の気分を教えてください
-          </label>
-          <textarea
-            id="mood"
-            value={mood}
-            onChange={(e) => setMood(e.target.value)}
-            placeholder="例：海を見ながらゆっくり走りたい"
-            className="w-full px-4 py-3 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent dark:bg-slate-700 dark:text-slate-100 resize-none"
-            rows={4}
-          />
+        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg p-8 mb-8 border border-stone-200 dark:border-slate-700 space-y-8">
+          {/* Location Input */}
+          <div>
+            <label
+              htmlFor="location"
+              className="block text-lg font-medium text-slate-700 dark:text-slate-200 mb-3"
+            >
+              どこから走りますか？
+            </label>
+            <input
+              id="location"
+              type="text"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="例：代々木公園、自宅、渋谷駅"
+              className="w-full px-4 py-3 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent dark:bg-slate-700 dark:text-slate-100"
+            />
+          </div>
+
+          {/* Mood Input */}
+          <div>
+            <label
+              htmlFor="mood"
+              className="block text-base font-medium text-slate-700 dark:text-slate-200 mb-3"
+            >
+              今の気分を教えてください
+            </label>
+            <textarea
+              id="mood"
+              value={mood}
+              onChange={(e) => setMood(e.target.value)}
+              placeholder="例：海を見ながらゆっくり走りたい、リフレッシュしたい"
+              className="w-full px-4 py-3 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent dark:bg-slate-700 dark:text-slate-100 resize-none"
+              rows={3}
+            />
+          </div>
+
+          {/* Distance Selection */}
+          <div>
+            <label className="block text-base font-medium text-slate-700 dark:text-slate-200 mb-3">
+              距離感（任意）
+            </label>
+            <div className="flex flex-wrap gap-3">
+              {distanceOptions.map((option) => (
+                <button
+                  key={option.value}
+                  onClick={() =>
+                    setDistance(distance === option.value ? null : option.value)
+                  }
+                  className={`px-5 py-2.5 rounded-full font-medium transition-all duration-200 ${
+                    distance === option.value
+                      ? "bg-green-600 text-white shadow-md"
+                      : "bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Duration Selection */}
+          <div>
+            <label className="block text-base font-medium text-slate-700 dark:text-slate-200 mb-3">
+              時間（任意）
+            </label>
+            <div className="flex flex-wrap gap-3">
+              {durationOptions.map((option) => (
+                <button
+                  key={option.value}
+                  onClick={() =>
+                    setDuration(duration === option.value ? null : option.value)
+                  }
+                  className={`px-5 py-2.5 rounded-full font-medium transition-all duration-200 ${
+                    duration === option.value
+                      ? "bg-green-600 text-white shadow-md"
+                      : "bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Purpose Selection */}
+          <div>
+            <label className="block text-base font-medium text-slate-700 dark:text-slate-200 mb-3">
+              目的（任意）
+            </label>
+            <div className="flex flex-wrap gap-3">
+              {purposeOptions.map((option) => (
+                <button
+                  key={option.value}
+                  onClick={() =>
+                    setPurpose(purpose === option.value ? null : option.value)
+                  }
+                  className={`px-5 py-2.5 rounded-full font-medium transition-all duration-200 ${
+                    purpose === option.value
+                      ? "bg-green-600 text-white shadow-md"
+                      : "bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Generate Button */}
           <button
             onClick={handleGenerateRoute}
             disabled={loading}
-            className="mt-4 w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
+            className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
           >
             {loading ? "生成中..." : "ルートを生成する"}
           </button>
