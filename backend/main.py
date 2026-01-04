@@ -104,9 +104,26 @@ def get_available_models():
 app = FastAPI()
 
 # CORSミドルウェアの設定
+# 環境変数からフロントエンドURLを取得
+frontend_url = os.getenv("FRONTEND_URL")
+cors_origins = []
+
+# 開発用として localhost:3000 を許可
+cors_origins.append("http://localhost:3000")
+
+# 環境変数が設定されていれば追加
+if frontend_url:
+    cors_origins.append(frontend_url)
+    logger.info(f"Added FRONTEND_URL to CORS origins: {frontend_url}")
+
+# 環境変数が設定されていない場合は全許可（デプロイ初期のトラブル防止）
+if not frontend_url:
+    logger.warning("FRONTEND_URL is not set, allowing all origins (CORS: *)")
+    cors_origins = ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -165,6 +182,12 @@ def generate_gpx(waypoints: list[Waypoint], route_title: str) -> str:
 
 
 # エンドポイント
+@app.get("/")
+async def health_check():
+    """ヘルスチェック用のルートエンドポイント"""
+    return {"status": "ok", "message": "Backend is running"}
+
+
 @app.post("/generate_route", response_model=RouteResponse)
 async def generate_route(request: MoodRequest):
     try:
@@ -413,4 +436,5 @@ async def generate_route(request: MoodRequest):
 
 # 実行ブロック
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    port = int(os.getenv("PORT", 8000))
+    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=True)
