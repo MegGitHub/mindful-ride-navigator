@@ -1,14 +1,35 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
+
+interface Waypoint {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
 
 interface RouteResponse {
   title: string;
   description: string;
   estimated_duration: number;
   route_type: string;
-  waypoints: string[];
+  waypoints: Waypoint[];
+  gpx_data?: string;
 }
+
+// Leafletはサーバーサイドで動かないため、Dynamic Importでssr: falseを指定
+const Map = dynamic(() => import("../components/Map"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-[400px] rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
+      <div className="text-center">
+        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-slate-300 dark:border-slate-600 border-t-green-600 mb-2"></div>
+        <p className="text-slate-600 dark:text-slate-400">地図を読み込み中...</p>
+      </div>
+    </div>
+  ),
+});
 
 export default function Home() {
   const [mood, setMood] = useState("");
@@ -19,6 +40,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<RouteResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [routeCoordinates, setRouteCoordinates] = useState<[number, number][]>([]);
 
   const handleGenerateRoute = async () => {
     if (!location.trim()) {
@@ -51,11 +73,23 @@ export default function Home() {
       });
 
       if (!response.ok) {
-        throw new Error("ルートの生成に失敗しました");
+        // エラーレスポンスから詳細メッセージを取得
+        let errorMessage = "ルートの生成に失敗しました";
+        try {
+          const errorData = await response.json();
+          if (errorData.detail) {
+            errorMessage = errorData.detail;
+          }
+        } catch {
+          // JSONパースに失敗した場合はデフォルトメッセージを使用
+        }
+        throw new Error(errorMessage);
       }
 
       const data: RouteResponse = await response.json();
       setResult(data);
+      // ルート座標をリセット（新しいルートが生成されたため）
+      setRouteCoordinates([]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "エラーが発生しました");
     } finally {
@@ -78,10 +112,95 @@ export default function Home() {
   const purposeOptions = [
     { label: "リフレッシュ", value: "refresh" },
     { label: "ストレス解消", value: "meditation" },
-    { label: "ポタリング", value: "exercise" },
-    { label: "自然を感じる", value: "sightseeing" },
+    { label: "観光", value: "sightseeing" },
+    { label: "自然を感じる", value: "nature" },
     { label: "フィットネス", value: "fitness" },
   ];
+
+  // GPXデータを生成する関数（詳細なルート座標を使用）
+  const generateGPXFromRoute = (
+    coordinates: [number, number][],
+    waypoints: Waypoint[],
+    title: string
+  ): string => {
+    // GPX XMLを生成
+    let gpx = '<?xml version="1.0" encoding="UTF-8"?>\n';
+    gpx += '<gpx version="1.1" creator="Mindful Ride Navigator">\n';
+    gpx += `  <metadata>\n`;
+    gpx += `    <name>${title}</name>\n`;
+    gpx += `  </metadata>\n`;
+    
+    // トラックを作成
+    gpx += `  <trk>\n`;
+    gpx += `    <name>${title}</name>\n`;
+    gpx += `    <trkseg>\n`;
+    
+    // 詳細なルート座標をトラックポイントとして追加
+    coordinates.forEach(([lat, lon]) => {
+      gpx += `      <trkpt lat="${lat}" lon="${lon}">\n`;
+      gpx += `      </trkpt>\n`;
+    });
+    
+    gpx += `    </trkseg>\n`;
+    gpx += `  </trk>\n`;
+    
+    // 経由地をウェイポイントとして追加
+    waypoints.forEach((waypoint) => {
+      gpx += `  <wpt lat="${waypoint.latitude}" lon="${waypoint.longitude}">\n`;
+      gpx += `    <name>${waypoint.name}</name>\n`;
+      gpx += `  </wpt>\n`;
+    });
+    
+    gpx += '</gpx>';
+    return gpx;
+  };
+
+  const handleDownloadGPX = () => {
+    if (!result) {
+      setError("ルートデータが利用できません");
+      return;
+    }
+
+    try {
+      let gpxData: string;
+      
+      // 詳細なルート座標が利用可能な場合はそれを使用、そうでなければバックエンドのGPXデータを使用
+      if (routeCoordinates.length > 0) {
+        // 地図で表示されている詳細なルートからGPXを生成
+        gpxData = generateGPXFromRoute(
+          routeCoordinates,
+          result.waypoints,
+          result.title
+        );
+      } else if (result.gpx_data) {
+        // フォールバック: バックエンドから取得したGPXデータを使用
+        gpxData = result.gpx_data;
+      } else {
+        // 最後のフォールバック: waypointsから直接GPXを生成
+        const fallbackCoordinates: [number, number][] = result.waypoints.map(
+          (wp) => [wp.latitude, wp.longitude]
+        );
+        gpxData = generateGPXFromRoute(
+          fallbackCoordinates,
+          result.waypoints,
+          result.title
+        );
+      }
+
+      // GPXデータをBlobに変換
+      const blob = new Blob([gpxData], { type: "application/gpx+xml" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${result.title.replace(/\s+/g, "_")}.gpx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError("GPXファイルのダウンロードに失敗しました");
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-lavender-100 via-rose-100/50 to-peach-100/60 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
@@ -236,6 +355,7 @@ export default function Home() {
         {/* Result Display */}
         {result && (
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg p-8 space-y-6 border border-stone-200 dark:border-slate-700">
+            {/* タイトル */}
             <div className="border-b border-slate-200 dark:border-slate-700 pb-4">
               <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-2">
                 {result.title}
@@ -276,6 +396,18 @@ export default function Home() {
               </div>
             </div>
 
+            {/* 地図 */}
+            <div>
+              <h3 className="text-lg font-semibold text-slate-700 dark:text-slate-200 mb-3">
+                ルートマップ
+              </h3>
+              <Map 
+                waypoints={result.waypoints} 
+                onRouteChange={setRouteCoordinates}
+              />
+            </div>
+
+            {/* 提案理由 */}
             <div>
               <h3 className="text-lg font-semibold text-slate-700 dark:text-slate-200 mb-2">
                 提案理由
@@ -285,6 +417,32 @@ export default function Home() {
               </p>
             </div>
 
+            {/* GPXダウンロードボタン */}
+            {result.gpx_data && (
+              <div className="flex justify-center">
+                <button
+                  onClick={handleDownloadGPX}
+                  className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg"
+                >
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                    />
+                  </svg>
+                  GPXをダウンロード
+                </button>
+              </div>
+            )}
+
+            {/* 経由地 */}
             <div>
               <h3 className="text-lg font-semibold text-slate-700 dark:text-slate-200 mb-3">
                 経由地
@@ -298,7 +456,7 @@ export default function Home() {
                     <span className="flex-shrink-0 w-6 h-6 rounded-full bg-gradient-to-br from-green-600 to-emerald-600 text-white text-sm font-semibold flex items-center justify-center shadow-sm">
                       {index + 1}
                     </span>
-                    <span className="pt-0.5">{waypoint}</span>
+                    <span className="pt-0.5">{waypoint.name}</span>
                   </li>
                 ))}
               </ol>
