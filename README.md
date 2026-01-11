@@ -15,13 +15,18 @@
 - **Framework:** Next.js (App Router)
 - **Language:** TypeScript
 - **Styling:** Tailwind CSS
-- **Map Integration:** React Leaflet (OpenStreetMap), OSRM
+- **Map Integration:** 
+  - **React Leaflet** - Leaflet地図ライブラリのReactラッパー。インタラクティブな地図表示を実現。
+  - **OpenStreetMap** - オープンソースの地図タイルデータを表示。
+  - **OSRM (Open Source Routing Machine)** - 自転車用のルーティングAPI。経由地間の実際の道路ルートを計算し、直線ではなく走行可能な経路を表示。
 - **Infrastructure:** Vercel
 
 ### Backend
-- **Framework:** FastAPI (Python 3.11)
-- **AI Model:** Google Gemini API (Gemini 1.5 Flash)
-- **Libraries:** gpxpy (GPX generation), Pydantic
+- **Framework:** FastAPI (Python >=3.14)
+- **AI Model:** Google Gemini API - 複数のFlashモデルを優先順位で試行（gemini-2.5-flash > gemini-flash-latest > gemini-2.0-flash）。
+- **Libraries:** 
+  - **gpxpy** - GPX（GPS Exchange Format）ファイルの生成ライブラリ。生成されたルートを標準的なGPX形式でエクスポート可能にし、GarminやWahooなどのデバイスで利用可能。
+  - **Pydantic** - データバリデーションとシリアライゼーション。
 - **Infrastructure:** Render
 
 ## Technical Highlights
