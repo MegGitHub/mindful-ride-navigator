@@ -59,6 +59,7 @@ def build_prompt(request: MoodRequest) -> str:
         guidance = purpose_guidance.get(request.purpose, f"目的: {request.purpose}")
         prompt += f"- 目的: {guidance}\n"
 
+    # NOTE: この部分は f-string ではないため {request.location} が文字のまま送られる(既存の挙動を維持。修正は別 Issue)
     prompt += """
 以下のJSON形式で必ず出力してください:
 {
