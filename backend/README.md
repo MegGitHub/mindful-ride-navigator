@@ -1,61 +1,13 @@
-# Backend
+# backend
 
-## セットアップ
+FastAPI のバックエンド。セットアップ・起動コマンドはリポジトリ直下の `AGENTS.md` の Commands を見る。
 
-### 1. 依存関係のインストール
-
-```bash
-uv sync
-```
-
-### 2. 環境変数の設定
-
-`.env` ファイルを `backend` ディレクトリに作成し、以下の内容を追加してください：
-
-```env
-GEMINI_API_KEY=your_api_key_here
-```
-
-APIキーは以下のURLから取得できます：
-https://aistudio.google.com/app/apikey
-
-### 3. サーバーの起動
-
-```bash
-uv run python main.py
-```
-
-サーバーは `http://0.0.0.0:8000` で起動します。
-
-## API エンドポイント
-
-### POST /generate_route
-
-ユーザーの気分に基づいてドライブルートを生成します。
-
-**リクエスト:**
-```json
-{
-  "mood": "リラックスしたい"
-}
-```
-
-**レスポンス:**
-```json
-{
-  "title": "ルート名",
-  "description": "提案理由と詳細な説明",
-  "estimated_duration": 120,
-  "route_type": "Nature",
-  "waypoints": ["経由地1", "経由地2", "経由地3"]
-}
-```
-
-
-
-
-
-
-
-
-
+| 項目 | 責務 |
+|---|---|
+| `main.py` | API 本体(Gemini によるルート生成、GPX 生成、CORS 設定、エンドポイント) |
+| `pyproject.toml` | Python のバージョン要件と依存パッケージ |
+| `uv.lock` | 依存バージョンの固定(uv が生成) |
+| `requirements.txt` | Render 用の依存一覧(`uv export --format requirements-txt` の生成物) |
+| `.env.example` | 環境変数の見本(`.env` にコピーして API キーを設定する) |
+| `.gitignore` | backend 固有の git 除外設定 |
+| `.python-version` | uv が使う Python のバージョン |
