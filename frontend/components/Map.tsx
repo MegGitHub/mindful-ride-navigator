@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import type { LatLng, Waypoint } from '../lib/types';
 
 // Next.jsでの画像パス問題を回避するためのマーカーアイコン設定
 delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
@@ -13,15 +14,9 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
 });
 
-interface Waypoint {
-  name: string;
-  latitude: number;
-  longitude: number;
-}
-
 interface MapProps {
   waypoints: Waypoint[];
-  onRouteChange?: (routeCoordinates: [number, number][]) => void;
+  onRouteChange?: (routeCoordinates: LatLng[]) => void;
 }
 
 // 地図の表示範囲を自動調整するコンポーネント
@@ -48,11 +43,11 @@ function FitBounds({ waypoints }: { waypoints: Waypoint[] }) {
 }
 
 export default function Map({ waypoints, onRouteChange }: MapProps) {
-  const [routeCoordinates, setRouteCoordinates] = useState<[number, number][]>([]);
+  const [routeCoordinates, setRouteCoordinates] = useState<LatLng[]>([]);
 
   // Polyline用の座標配列を生成（フォールバック用）
   const polylinePositions = useMemo(
-    () => waypoints.map((wp) => [wp.latitude, wp.longitude] as [number, number]),
+    () => waypoints.map((wp) => [wp.latitude, wp.longitude] as LatLng),
     [waypoints]
   );
 
@@ -91,7 +86,7 @@ export default function Map({ waypoints, onRouteChange }: MapProps) {
           const geoJsonCoordinates = data.routes[0].geometry.coordinates;
           
           // Leaflet用に [lat, lon] に変換
-          const leafletCoordinates: [number, number][] = geoJsonCoordinates.map(
+          const leafletCoordinates: LatLng[] = geoJsonCoordinates.map(
             (coord: [number, number]) => [coord[1], coord[0]]
           );
           
@@ -124,7 +119,7 @@ export default function Map({ waypoints, onRouteChange }: MapProps) {
   }, [waypoints, polylinePositions, onRouteChange]);
 
   // デフォルトの中心位置（waypoints がない場合）
-  const defaultCenter: [number, number] = [35.6812, 139.7671]; // 東京駅
+  const defaultCenter: LatLng = [35.6812, 139.7671]; // 東京駅
 
   // 表示するルート座標を決定（OSRM取得中はフォールバック、取得後は詳細ルート）
   const displayRoute = routeCoordinates.length > 0 ? routeCoordinates : polylinePositions;
