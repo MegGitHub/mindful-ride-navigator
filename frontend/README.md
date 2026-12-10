@@ -6,6 +6,7 @@ Next.js (App Router) のフロントエンド。起動・検証コマンドは�
 |---|---|
 | `app/` | ページとレイアウト(索引は `app/README.md`) |
 | `components/` | ページから使う UI コンポーネント(索引は `components/README.md`) |
+| `lib/` | UI を持たない処理と型(索引は `lib/README.md`) |
 | `public/` | 静的ファイル(OGP 画像など) |
 | `.gitignore` | frontend 固有の git 除外設定 |
 | `eslint.config.mjs` | ESLint の設定 |
