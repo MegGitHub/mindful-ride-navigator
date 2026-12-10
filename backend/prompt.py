@@ -59,7 +59,7 @@ def build_prompt(request: MoodRequest) -> str:
         guidance = purpose_guidance.get(request.purpose, f"目的: {request.purpose}")
         prompt += f"- 目的: {guidance}\n"
 
-    # NOTE: この部分は f-string ではないため {request.location} が文字のまま送られる(既存の挙動を維持。修正は別 Issue)
+    # 出力形式の JSON 例は波括弧を含むため f-string にしない
     prompt += """
 以下のJSON形式で必ず出力してください:
 {
@@ -85,7 +85,9 @@ def build_prompt(request: MoodRequest) -> str:
         }
     ]
 }
+"""
 
+    prompt += f"""
 【重要な注意事項】:
 - 必ずJSON形式のみで出力し、他の説明文は含めないでください
 - waypointsには、指定された場所（{request.location}）周辺の実在する具体的なスポット名を含めてください
