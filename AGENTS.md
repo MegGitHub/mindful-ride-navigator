@@ -14,7 +14,7 @@
 - 共通既定の技術は `~/dev/central-docs/rules/tech-stack.md` に従う。このリポジトリ固有の例外のみここに書く。
 - `frontend/` — Next.js (App Router) + TypeScript + Tailwind CSS。地図は React Leaflet + OSRM
 - `backend/` — FastAPI (Python >= 3.14、uv 管理) + Google Gemini API。GPX 生成に gpxpy
-- 主要フォルダは `frontend/`・`frontend/app/`・`frontend/components/`・`backend/`。各フォルダの直下に、中の各ファイル・フォルダの責務を1行ずつ書いた `README.md`(索引)を置く。判定基準は `~/dev/central-docs/rules/design-principles.md`。
+- 主要フォルダは `frontend/`・`frontend/app/`・`frontend/components/`・`frontend/lib/`・`backend/`。各フォルダの直下に、中の各ファイル・フォルダの責務を1行ずつ書いた `README.md`(索引)を置く。判定基準は `~/dev/central-docs/rules/design-principles.md`。
 
 ## Commands
 
@@ -24,10 +24,10 @@
 |---|---|---|
 | frontend dev | `cd frontend && npm run dev` | |
 | build | `cd frontend && npm run build` | |
-| test | なし | テストは未整備。検証ループでは build・lint・typecheck と、導入済みなら unused をグリーンの条件とする |
+| test | なし | テストは未整備。検証ループでは build・lint・typecheck・unused をグリーンの条件とする |
 | lint | `cd frontend && npm run lint` | |
-| typecheck | `cd frontend && npx tsc --noEmit` | package.json に script は無い |
-| unused | 未導入 | MegGitHub/mindful-ride-navigator#12 で frontend に knip、backend に vulture を導入する |
+| typecheck | `cd frontend && npm run typecheck` | |
+| unused | `cd frontend && npm run unused && cd ../backend && uv run vulture` | frontend は knip、backend は vulture(設定は `backend/pyproject.toml`、誤検出の許可は `backend/vulture_whitelist.py`) |
 | backend setup | `cd backend && uv sync && cp .env.example .env` | `.env` の `GEMINI_API_KEY` に API キーを設定する |
 | backend dev | `cd backend && uv run uvicorn main:app --reload` | |
 
