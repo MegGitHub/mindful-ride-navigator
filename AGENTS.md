@@ -27,7 +27,7 @@
 | test | なし | テストは未整備。検証ループでは build・lint・typecheck・unused をグリーンの条件とする |
 | lint | `cd frontend && npm run lint` | |
 | typecheck | `cd frontend && npm run typecheck` | |
-| unused | `cd frontend && npm run unused && cd ../backend && uv run vulture . --exclude .venv --min-confidence 80` | frontend は knip、backend は vulture。vulture は信頼度 80 未満を報告しない(FastAPI のデコレータ付き関数や Pydantic のフィールドを誤検出するため) |
+| unused | `cd frontend && npm run unused && cd ../backend && uv run vulture` | frontend は knip、backend は vulture(設定は `backend/pyproject.toml`、誤検出の許可は `backend/vulture_whitelist.py`) |
 | backend setup | `cd backend && uv sync && cp .env.example .env` | `.env` の `GEMINI_API_KEY` に API キーを設定する |
 | backend dev | `cd backend && uv run uvicorn main:app --reload` | |
 

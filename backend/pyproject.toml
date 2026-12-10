@@ -16,3 +16,10 @@ dependencies = [
 dev = [
     "vulture>=2.16",
 ]
+
+# 未使用コード検出(AGENTS.md の Commands の unused)
+[tool.vulture]
+paths = ["."]
+exclude = [".venv/"]
+min_confidence = 60
+ignore_decorators = ["@app.get", "@app.post"]
