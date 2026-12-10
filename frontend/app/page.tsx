@@ -200,7 +200,7 @@ export default function Home() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-    } catch (err) {
+    } catch {
       setError("GPXファイルのダウンロードに失敗しました");
     }
   };

@@ -6,7 +6,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
 // Next.jsでの画像パス問題を回避するためのマーカーアイコン設定
-delete (L.Icon.Default.prototype as any)._getIconUrl;
+delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png',
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
@@ -49,7 +49,6 @@ function FitBounds({ waypoints }: { waypoints: Waypoint[] }) {
 
 export default function Map({ waypoints, onRouteChange }: MapProps) {
   const [routeCoordinates, setRouteCoordinates] = useState<[number, number][]>([]);
-  const [isLoadingRoute, setIsLoadingRoute] = useState(false);
 
   // Polyline用の座標配列を生成（フォールバック用）
   const polylinePositions = useMemo(
@@ -71,7 +70,6 @@ export default function Map({ waypoints, onRouteChange }: MapProps) {
     }
 
     const fetchRoute = async () => {
-      setIsLoadingRoute(true);
       try {
         // 座標を lon,lat 形式でセミコロン区切りに変換
         const coordinates = waypoints
@@ -119,8 +117,6 @@ export default function Map({ waypoints, onRouteChange }: MapProps) {
         if (onRouteChange) {
           onRouteChange(polylinePositions);
         }
-      } finally {
-        setIsLoadingRoute(false);
       }
     };
 
